@@ -17,24 +17,26 @@
             <update_rate>100</update_rate>
             <topic>imu</topic>
             <gz_frame_id>imu_link</gz_frame_id>
+            <!-- Noise stddev per axis measured from a stationary capture on the
+                 real MPU6050 (sqrt of the covariance diagonal published on /imu) -->
             <imu>
                 <angular_velocity>
                     <x>
                         <noise type="gaussian">
                             <mean>0.0</mean>
-                            <stddev>0.0002</stddev>
+                            <stddev>0.000606</stddev>
                         </noise>
                     </x>
                     <y>
                         <noise type="gaussian">
                             <mean>0.0</mean>
-                            <stddev>0.0002</stddev>
+                            <stddev>0.001199</stddev>
                         </noise>
                     </y>
                     <z>
                         <noise type="gaussian">
                             <mean>0.0</mean>
-                            <stddev>0.0002</stddev>
+                            <stddev>0.000750</stddev>
                         </noise>
                     </z>
                 </angular_velocity>
@@ -42,19 +44,19 @@
                     <x>
                         <noise type="gaussian">
                             <mean>0.0</mean>
-                            <stddev>0.017</stddev>
+                            <stddev>0.023549</stddev>
                         </noise>
                     </x>
                     <y>
                         <noise type="gaussian">
                             <mean>0.0</mean>
-                            <stddev>0.017</stddev>
+                            <stddev>0.020246</stddev>
                         </noise>
                     </y>
                     <z>
                         <noise type="gaussian">
                             <mean>0.0</mean>
-                            <stddev>0.017</stddev>
+                            <stddev>0.030927</stddev>
                         </noise>
                     </z>
                 </linear_acceleration>
