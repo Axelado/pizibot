@@ -1,0 +1,3 @@
+# Dependances du harnais de test IVV (hors ROS 2)
+pytest>=7.4
+PyYAML>=6.0

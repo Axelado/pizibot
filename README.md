@@ -16,6 +16,29 @@
 | `pizibot_vision` | Computer vision and camera publisher | ✅ Jazzy |
 | `pizibot_remote_ui` | Smartphone PWA — joystick, camera, telemetry | ✅ Jazzy |
 
+## Quality / IVV
+
+Requirements, traced test cases and a coverage gate live in [`ivv/`](ivv/README.md).
+
+| Indicator | Value |
+|---|---|
+| Requirements baseline | 24 requirements, 21 verified by automated test |
+| Test cases | 50, each traced to a requirement |
+| Automated coverage | 100 % of testable requirements |
+| CI | `.github/workflows/ivv.yml` — config verification, URDF model validation under `ros:jazzy`, qualification gate |
+
+```bash
+python -m pytest ivv/tests -ra          # run the campaign
+python ivv/tools/trace_matrix.py --gate # traceability matrix + qualification gate
+```
+
+## Related Repositories
+
+| Repository                                                                  | Description                                  |
+|-----------------------------------------------------------------------------|----------------------------------------------|
+| [pizibot_hw_interface](https://github.com/Axelado/pizibot_hw_interface.git) | Hardware interface plugin (ESP32 via serial) |
+| [pizibot_esp32_fw](https://github.com/Axelado/pizibot_esp32_fw.git)         | ESP32 firmware                               |
+
 ## Getting Started
 
 ```bash

@@ -1,0 +1,3 @@
+# Rapports intermediaires de campagne (regeneres a chaque execution)
+trace-*.json
+junit-*.xml

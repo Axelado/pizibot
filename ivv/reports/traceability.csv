@@ -1,0 +1,25 @@
+requirement;subsystem;title;criticality;verification_method;test_case_count;passing_cases;failing_cases;status
+REQ-MDL-001;MDL;Robot model generation for both deployment targets;critical;Test;2;test_model_expands_and_is_well_formed[false] | test_model_expands_and_is_well_formed[true];;COVERED
+REQ-MDL-002;MDL;Kinematic tree validity;critical;Test;4;test_kinematic_tree_is_valid[false] | test_kinematic_tree_is_valid[true] | test_wheel_joints_are_present[false] | test_wheel_joints_are_present[true];;COVERED
+REQ-MDL-003;MDL;Hardware plugin excluded from simulation;major;Test;1;test_real_hardware_interface_absent_in_simulation;;COVERED
+REQ-MDL-004;MDL;Command limits derived from the mechanical model;major;Test;2;test_command_limits_derived_from_model[false];;COVERED
+REQ-MEC-001;MEC;Robot radius consistency between model and costmaps;major;Test;2;test_costmap_robot_radius_matches_urdf[global_costmap] | test_costmap_robot_radius_matches_urdf[local_costmap];;COVERED
+REQ-MEC-002;MEC;Wheel parameter consistency between URDF and controller;critical;Test;3;test_controller_wheel_radius_matches_urdf | test_controller_wheel_separation_matches_urdf | test_hardware_interface_parameters_derived_from_urdf;;COVERED
+REQ-MEC-003;MEC;Inflation margin greater than robot radius;major;Test;2;test_inflation_margin_exceeds_robot_radius[global_costmap] | test_inflation_margin_exceeds_robot_radius[local_costmap];;COVERED
+REQ-KIN-001;KIN;Commanded linear velocity bounded by hardware capability;critical;Test;5;test_linear_velocity_within_hardware_envelope[nav2/MPPI(vx_max)] | test_linear_velocity_within_hardware_envelope[nav2/velocity_smoother] | test_linear_velocity_within_hardware_envelope[teleop_joy/normal] | test_linear_velocity_within_hardware_envelope[teleop_joy/turbo] | test_velocity_bounds_are_symmetric;;COVERED
+REQ-KIN-002;KIN;Commanded angular velocity bounded by hardware capability;major;Test;5;test_angular_velocity_within_hardware_envelope[nav2/MPPI(wz_max)] | test_angular_velocity_within_hardware_envelope[nav2/velocity_smoother] | test_angular_velocity_within_hardware_envelope[teleop_joy/normal] | test_angular_velocity_within_hardware_envelope[teleop_joy/turbo] | test_velocity_bounds_are_symmetric;;COVERED
+REQ-KIN-003;KIN;Consistency between comments and teleoperation parameter values;minor;Inspection;0;;;OUT OF CI
+REQ-MUX-001;MUX;Uniqueness and ordering of arbitration priorities;critical;Test;5;test_manual_take_over_outranks_navigation[joystick] | test_manual_take_over_outranks_navigation[keyboard] | test_manual_take_over_outranks_navigation[web] | test_priorities_are_unique | test_priority_order_matches_specification;;COVERED
+REQ-MUX-002;MUX;Identical arbitration configuration in simulation and on the robot;major;Test;1;test_simulation_and_real_configurations_are_identical;;COVERED
+REQ-MUX-003;MUX;Watchdog timeout on every velocity source;major;Test;5;test_watchdog_timeout_per_source[joystick] | test_watchdog_timeout_per_source[keyboard] | test_watchdog_timeout_per_source[navigation] | test_watchdog_timeout_per_source[visual_tracking] | test_watchdog_timeout_per_source[web];;COVERED
+REQ-MUX-004;MUX;Unified TwistStamped message format;major;Test;1;test_stamped_format_across_the_whole_chain;;COVERED
+REQ-PER-001;PER;Costmap ranges compatible with LiDAR range;major;Test;5;test_amcl_range_within_lidar_range | test_costmap_range_within_lidar_range[obstacle_max_range-global_costmap] | test_costmap_range_within_lidar_range[obstacle_max_range-local_costmap] | test_costmap_range_within_lidar_range[raytrace_max_range-global_costmap] | test_costmap_range_within_lidar_range[raytrace_max_range-local_costmap];;COVERED
+REQ-PER-002;PER;No ghost obstacles in the sensor blind zone;major;Test;2;test_lidar_blind_zone_not_marked[global_costmap] | test_lidar_blind_zone_not_marked[local_costmap];;COVERED
+REQ-LOC-001;LOC;Single publisher for the odom -> base_link transform;critical;Test;1;test_single_odometry_tf_publisher;;COVERED
+REQ-LOC-002;LOC;Fusion filter configured in planar mode;major;Test;1;test_fusion_filter_in_planar_mode;;COVERED
+REQ-LOC-003;LOC;Fusion filter rate sufficient for navigation;major;Test;1;test_fusion_filter_rate;;COVERED
+REQ-LOC-004;LOC;Bounded localization drift on a reference path;major;Demonstration;0;;;OUT OF CI
+REQ-NAV-001;NAV;Consistent base frame across navigation components;critical;Test;1;test_base_frame_consistency;;COVERED
+REQ-NAV-002;NAV;Goal reached without collision;critical;Demonstration;0;;;OUT OF CI
+REQ-SAF-001;SAF;Automatic stop on command loss;critical;Test;1;test_stop_on_command_loss;;COVERED
+REQ-SAF-002;SAF;Mandatory enable button for gamepad teleoperation;critical;Test;1;test_dead_man_button_enabled_in_teleoperation;;COVERED

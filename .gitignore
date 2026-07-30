@@ -12,3 +12,5 @@ pizibot_remote_ui/web/dist/
 
 # Temp files
 *.tmp
+# Pytest
+.pytest_cache/
