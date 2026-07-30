@@ -53,7 +53,7 @@ python ivv/tools/trace_matrix.py --gate
 | Requirements verified by automated test | 21 |
 | Test cases | 50 |
 | Automated coverage rate | 100 % |
-| Anomalies detected | 3 (`ANO-001` fixed, `ANO-002` and `ANO-003` pending a decision) |
+| Anomalies detected | 5 (`ANO-001`, `ANO-004`, `ANO-005` fixed; `ANO-002`, `ANO-003` pending a decision) |
 
 Full matrix: [`reports/traceability.md`](reports/traceability.md).
 
