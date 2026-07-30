@@ -1,0 +1,292 @@
+# =============================================================================
+# Conformance test vectors for ICD-SERIAL-001, issue 1.0
+# =============================================================================
+# Derived from the ICD, not from either implementation. Applied independently to
+# both items, so that two compensating errors cannot pass unnoticed.
+#
+#   Item A: pizibot_hw_interface   (ROS 2 side, Raspberry Pi)
+#   Item B: pizibot_esp32_fw       (firmware side, ESP32)
+#
+# `applies_to` says which item must accept the vector. A vector marked `B`
+# describes a command Item B must parse; a vector marked `A` describes a
+# telemetry frame Item A must parse.
+# =============================================================================
+
+meta:
+  icd: ICD-SERIAL-001
+  issue: "1.0"
+  date: "2026-07-30"
+
+# ---------------------------------------------------------------- commands
+# Item A to Item B. `expect.setpoints` is [left, right] in rad/s, or `unchanged`
+# when the frame must leave the previous setpoints untouched.
+commands:
+
+  - id: CV-CMD-001
+    title: Nominal forward command
+    applies_to: B
+    input: "WHEEL_VEL 5.0000 5.0000\n"
+    expect: {setpoints: [5.0, 5.0]}
+    icd_ref: "5.1"
+
+  - id: CV-CMD-002
+    title: Nominal spin in place, opposite signs
+    applies_to: B
+    input: "WHEEL_VEL -3.2500 3.2500\n"
+    expect: {setpoints: [-3.25, 3.25]}
+    icd_ref: "5.1"
+
+  - id: CV-CMD-003
+    title: Left field precedes right field
+    applies_to: B
+    input: "WHEEL_VEL 1.0000 2.0000\n"
+    expect: {setpoints: [1.0, 2.0]}
+    icd_ref: "5.1"
+
+  - id: CV-CMD-004
+    title: Positive saturation applied by Item B
+    applies_to: B
+    input: "WHEEL_VEL 25.0000 25.0000\n"
+    expect: {setpoints: [10.0, 10.0]}
+    icd_ref: "5.1"
+    note: Root cause context of ANO-001
+
+  - id: CV-CMD-005
+    title: Negative saturation applied by Item B
+    applies_to: B
+    input: "WHEEL_VEL -25.0000 -25.0000\n"
+    expect: {setpoints: [-10.0, -10.0]}
+    icd_ref: "5.1"
+
+  - id: CV-CMD-006
+    title: Exactly at the saturation bound, not clamped further
+    applies_to: B
+    input: "WHEEL_VEL 10.0000 -10.0000\n"
+    expect: {setpoints: [10.0, -10.0]}
+    icd_ref: "5.1"
+
+  - id: CV-CMD-007
+    title: NaN rejected, setpoints unchanged
+    applies_to: B
+    input: "WHEEL_VEL nan 1.0000\n"
+    expect: {setpoints: unchanged}
+    icd_ref: "5.1"
+
+  - id: CV-CMD-008
+    title: Infinity rejected, setpoints unchanged
+    applies_to: B
+    input: "WHEEL_VEL inf -inf\n"
+    expect: {setpoints: unchanged}
+    icd_ref: "5.1"
+
+  - id: CV-CMD-009
+    title: Missing second field, frame ignored
+    applies_to: B
+    input: "WHEEL_VEL 5.0000\n"
+    expect: {setpoints: unchanged}
+    icd_ref: "5.1"
+
+  - id: CV-CMD-010
+    title: Non-numeric field, frame ignored
+    applies_to: B
+    input: "WHEEL_VEL abc def\n"
+    expect: {setpoints: unchanged}
+    icd_ref: "5.1"
+
+  - id: CV-CMD-011
+    title: Stop command zeroes both setpoints
+    applies_to: B
+    input: "CMD_STOP\n"
+    expect: {setpoints: [0.0, 0.0]}
+    icd_ref: "5.2"
+    precondition: {setpoints: [4.0, 4.0]}
+
+  - id: CV-CMD-012
+    title: Unknown command silently ignored
+    applies_to: B
+    input: "HELLO 1 2\n"
+    expect: {setpoints: unchanged}
+    icd_ref: "5.3"
+
+  - id: CV-CMD-013
+    title: Empty line ignored
+    applies_to: B
+    input: "\n"
+    expect: {setpoints: unchanged}
+    icd_ref: "4"
+
+  - id: CV-CMD-014
+    title: Over-long line whose tail is not a command leaves setpoints unchanged
+    applies_to: B
+    input: "WHEEL_VEL 1.0000 1.0000                                                        \n"
+    expect: {setpoints: unchanged}
+    icd_ref: "4"
+    note: >
+      80 characters. The first 63 are discarded on overflow and the remaining
+      17 are whitespace, which parses as nothing.
+
+  - id: CV-CMD-018
+    title: Over-long line whose tail IS a command gets executed
+    applies_to: B
+    input: "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXWHEEL_VEL 7.0000 7.0000\n"
+    expect: {setpoints: [7.0, 7.0]}
+    icd_ref: "9.6"
+    conformance: known_deviation
+    note: >
+      64 padding characters force the buffer reset, then the tail accumulates
+      and is parsed as a valid command. Documents current behaviour, not desired
+      behaviour: the intent was to drop the whole line.
+
+  - id: CV-CMD-015
+    title: Carriage return also terminates a line on Item B
+    applies_to: B
+    input: "WHEEL_VEL 2.0000 2.0000\r"
+    expect: {setpoints: [2.0, 2.0]}
+    icd_ref: "4"
+
+  - id: CV-CMD-016
+    title: Frame split across two reads is reassembled
+    applies_to: B
+    input_chunks: ["WHEEL_VEL 3.00", "00 3.0000\n"]
+    expect: {setpoints: [3.0, 3.0]}
+    icd_ref: "8"
+
+  - id: CV-CMD-017
+    title: Prefix match on CMD_STOP is a known non-conformance
+    applies_to: B
+    input: "CMD_STOPPED\n"
+    expect: {setpoints: [0.0, 0.0]}
+    icd_ref: "9.2"
+    conformance: known_deviation
+    note: >
+      Documents current behaviour, not desired behaviour. Once the match is
+      tightened to an exact comparison, the expectation becomes `unchanged`
+      and the ICD issue must be incremented.
+
+# ---------------------------------------------------------------- telemetry
+# Item B to Item A. `expect` names the state Item A must hold after parsing.
+telemetry:
+
+  - id: CV-TLM-001
+    title: Nominal encoder frame
+    applies_to: A
+    input: "ENC 1320 -1320\n"
+    expect: {ticks: [1320, -1320]}
+    icd_ref: "6.1"
+    note: 1320 ticks is exactly one wheel revolution
+
+  - id: CV-TLM-002
+    title: Zero encoder counts
+    applies_to: A
+    input: "ENC 0 0\n"
+    expect: {ticks: [0, 0]}
+    icd_ref: "6.1"
+
+  - id: CV-TLM-003
+    title: Large signed counts near int32 bounds
+    applies_to: A
+    input: "ENC 2147483647 -2147483648\n"
+    expect: {ticks: [2147483647, -2147483648]}
+    icd_ref: "6.1"
+
+  - id: CV-TLM-004
+    title: Malformed encoder frame leaves previous value
+    applies_to: A
+    input: "ENC abc xyz\n"
+    expect: {ticks: unchanged}
+    icd_ref: "6.4"
+
+  - id: CV-TLM-005
+    title: Encoder frame with a missing field ignored
+    applies_to: A
+    input: "ENC 100\n"
+    expect: {ticks: unchanged}
+    icd_ref: "6.4"
+
+  - id: CV-TLM-006
+    title: Nominal IMU frame, six fields
+    applies_to: A
+    input: "IMU 0.0100 -0.0200 9.8100 0.0010 -0.0020 0.0030\n"
+    expect:
+      accel: [0.01, -0.02, 9.81]
+      gyro: [0.001, -0.002, 0.003]
+    icd_ref: "6.2"
+
+  - id: CV-TLM-007
+    title: IMU frame with five fields ignored
+    applies_to: A
+    input: "IMU 0.0100 -0.0200 9.8100 0.0010 -0.0020\n"
+    expect: {accel: unchanged, gyro: unchanged}
+    icd_ref: "6.4"
+
+  - id: CV-TLM-008
+    title: Nominal battery frame
+    applies_to: A
+    input: "BATT 11.850 0.420 78.0\n"
+    expect: {battery: [11.85, 0.42, 78.0]}
+    icd_ref: "6.3"
+
+  - id: CV-TLM-009
+    title: Battery frame with a missing field ignored
+    applies_to: A
+    input: "BATT 11.850 0.420\n"
+    expect: {battery: unchanged}
+    icd_ref: "6.4"
+
+  - id: CV-TLM-010
+    title: Unknown telemetry prefix ignored
+    applies_to: A
+    input: "TEMP 42.0\n"
+    expect: {ticks: unchanged, accel: unchanged, battery: unchanged}
+    icd_ref: "6.4"
+
+  - id: CV-TLM-011
+    title: Line shorter than three characters discarded
+    applies_to: A
+    input: "EN\n"
+    expect: {ticks: unchanged}
+    icd_ref: "6.4"
+
+  - id: CV-TLM-012
+    title: Carriage return before newline is stripped
+    applies_to: A
+    input: "ENC 500 500\r\n"
+    expect: {ticks: [500, 500]}
+    icd_ref: "4"
+
+  - id: CV-TLM-013
+    title: Telemetry frame split across two reads is reassembled
+    applies_to: A
+    input_chunks: ["ENC 77", "7 778\n"]
+    expect: {ticks: [777, 778]}
+    icd_ref: "8"
+
+# ---------------------------------------------------------------- timing
+# Verified on the bench rather than by single-frame vectors.
+timing:
+
+  - id: CV-TIM-001
+    title: Telemetry rate for ENC and IMU
+    applies_to: B
+    expect: {rate_hz: 20, tolerance_hz: 2}
+    icd_ref: "7"
+
+  - id: CV-TIM-002
+    title: Telemetry rate for BATT
+    applies_to: B
+    expect: {rate_hz: 1, tolerance_hz: 0.2}
+    icd_ref: "7"
+
+  - id: CV-TIM-003
+    title: Command emission rate
+    applies_to: A
+    expect: {rate_hz: 50, tolerance_hz: 5}
+    icd_ref: "7"
+
+  - id: CV-TIM-004
+    title: Motors stop within 300 ms of link loss
+    applies_to: B
+    expect: {stop_within_ms: 300}
+    icd_ref: "9.1"
+    conformance: not_implemented
+    note: Specifies the target behaviour of ANO-006. Currently fails by design.

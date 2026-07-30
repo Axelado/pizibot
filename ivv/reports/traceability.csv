@@ -1,12 +1,12 @@
 requirement;subsystem;title;criticality;verification_method;test_case_count;passing_cases;failing_cases;status
-REQ-MDL-001;MDL;Robot model generation for both deployment targets;critical;Test;2;test_model_expands_and_is_well_formed[false] | test_model_expands_and_is_well_formed[true];;COVERED
+REQ-MDL-001;MDL;Robot model generation for both deployment targets;critical;Test;3;test_model_expands_and_is_well_formed[false] | test_model_expands_and_is_well_formed[true] | test_n1_activation_against_the_simulator;;COVERED
 REQ-MDL-002;MDL;Kinematic tree validity;critical;Test;4;test_kinematic_tree_is_valid[false] | test_kinematic_tree_is_valid[true] | test_wheel_joints_are_present[false] | test_wheel_joints_are_present[true];;COVERED
 REQ-MDL-003;MDL;Hardware plugin excluded from simulation;major;Test;1;test_real_hardware_interface_absent_in_simulation;;COVERED
 REQ-MDL-004;MDL;Command limits derived from the mechanical model;major;Test;2;test_command_limits_derived_from_model[false];;COVERED
 REQ-MEC-001;MEC;Robot radius consistency between model and costmaps;major;Test;2;test_costmap_robot_radius_matches_urdf[global_costmap] | test_costmap_robot_radius_matches_urdf[local_costmap];;COVERED
 REQ-MEC-002;MEC;Wheel parameter consistency between URDF and controller;critical;Test;3;test_controller_wheel_radius_matches_urdf | test_controller_wheel_separation_matches_urdf | test_hardware_interface_parameters_derived_from_urdf;;COVERED
 REQ-MEC-003;MEC;Inflation margin greater than robot radius;major;Test;2;test_inflation_margin_exceeds_robot_radius[global_costmap] | test_inflation_margin_exceeds_robot_radius[local_costmap];;COVERED
-REQ-KIN-001;KIN;Commanded linear velocity bounded by hardware capability;critical;Test;5;test_linear_velocity_within_hardware_envelope[nav2/MPPI(vx_max)] | test_linear_velocity_within_hardware_envelope[nav2/velocity_smoother] | test_linear_velocity_within_hardware_envelope[teleop_joy/normal] | test_linear_velocity_within_hardware_envelope[teleop_joy/turbo] | test_velocity_bounds_are_symmetric;;COVERED
+REQ-KIN-001;KIN;Commanded linear velocity bounded by hardware capability;critical;Test;6;test_linear_velocity_within_hardware_envelope[nav2/MPPI(vx_max)] | test_linear_velocity_within_hardware_envelope[nav2/velocity_smoother] | test_linear_velocity_within_hardware_envelope[teleop_joy/normal] | test_linear_velocity_within_hardware_envelope[teleop_joy/turbo] | test_n6_saturation_observed_dynamically | test_velocity_bounds_are_symmetric;;COVERED
 REQ-KIN-002;KIN;Commanded angular velocity bounded by hardware capability;major;Test;5;test_angular_velocity_within_hardware_envelope[nav2/MPPI(wz_max)] | test_angular_velocity_within_hardware_envelope[nav2/velocity_smoother] | test_angular_velocity_within_hardware_envelope[teleop_joy/normal] | test_angular_velocity_within_hardware_envelope[teleop_joy/turbo] | test_velocity_bounds_are_symmetric;;COVERED
 REQ-KIN-003;KIN;Consistency between comments and teleoperation parameter values;minor;Inspection;0;;;OUT OF CI
 REQ-MUX-001;MUX;Uniqueness and ordering of arbitration priorities;critical;Test;5;test_manual_take_over_outranks_navigation[joystick] | test_manual_take_over_outranks_navigation[keyboard] | test_manual_take_over_outranks_navigation[web] | test_priorities_are_unique | test_priority_order_matches_specification;;COVERED
@@ -21,5 +21,9 @@ REQ-LOC-003;LOC;Fusion filter rate sufficient for navigation;major;Test;1;test_f
 REQ-LOC-004;LOC;Bounded localization drift on a reference path;major;Demonstration;0;;;OUT OF CI
 REQ-NAV-001;NAV;Consistent base frame across navigation components;critical;Test;1;test_base_frame_consistency;;COVERED
 REQ-NAV-002;NAV;Goal reached without collision;critical;Demonstration;0;;;OUT OF CI
+REQ-ICD-001;ICD;Telemetry frames parsed in conformance with ICD-SERIAL-001;critical;Test;5;test_f3_split_frames_are_still_reassembled_under_motion | test_f5_item_a_survives_a_silent_peer | test_n3_encoder_ticks_reach_joint_states | test_n4_imu_reaches_the_imu_topic | test_n5_battery_reaches_the_battery_topic;;COVERED
+REQ-ICD-002;ICD;Malformed telemetry frames rejected without corrupting state;critical;Test;3;test_f1_frozen_encoders_hold_position_steady | test_f2_corrupt_encoder_frames_leave_previous_position | test_f8_tick_counter_near_int32_wrap_does_not_crash;;COVERED
+REQ-ICD-003;ICD;Command frames emitted in conformance with ICD-SERIAL-001;critical;Test;2;test_n2_cmd_vel_becomes_wheel_vel | test_n2b_rotation_produces_opposite_wheel_signs;;COVERED
 REQ-SAF-001;SAF;Automatic stop on command loss;critical;Test;1;test_stop_on_command_loss;;COVERED
+REQ-SAF-003;SAF;Motors stopped on loss of the command link;critical;Test;0;;;DEVIATION
 REQ-SAF-002;SAF;Mandatory enable button for gamepad teleoperation;critical;Test;1;test_dead_man_button_enabled_in_teleoperation;;COVERED

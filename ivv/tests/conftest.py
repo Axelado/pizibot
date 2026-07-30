@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import re
 import shutil
 from pathlib import Path
@@ -44,6 +45,10 @@ def pytest_configure(config):
     config.addinivalue_line(
         "markers",
         "ros: test case requiring a ROS 2 environment (xacro, urdfdom)",
+    )
+    config.addinivalue_line(
+        "markers",
+        "sil: test case requiring the SIL bench (built workspace + plugin)",
     )
 
 
@@ -172,3 +177,46 @@ def kinematic_limits(xacro_properties) -> dict[str, float]:
         "v_max": wheel_speed * wheel_radius,
         "omega_max": 2.0 * wheel_speed * wheel_radius / wheel_separation,
     }
+
+
+# --------------------------------------------------------------------------
+# SIL bench (ivv/bench): the real hardware interface against the ESP32
+# simulator. Session-scoped, because bringing it up costs about ten seconds.
+# --------------------------------------------------------------------------
+sys.path.insert(0, str(IVV_ROOT / "bench"))
+
+
+def _bench_available() -> bool:
+    try:
+        from bench import bench_available
+    except ImportError:
+        return False
+    return bench_available()
+
+
+@pytest.fixture(scope="session")
+def sil_bench():
+    if not _bench_available():
+        pytest.skip("SIL bench unavailable: build the workspace and the plugin")
+    from bench import SilBench
+    bench = SilBench(with_controllers=True).start()
+    yield bench
+    bench.stop()
+
+
+@pytest.fixture()
+def sim(sil_bench):
+    """The simulator, with its fault surface reset between test cases.
+
+    A brief settle delay separates test cases sharing the session-scoped
+    bench: many short-lived `ros2 topic pub`/`echo` CLI subprocesses in tight
+    succession occasionally hit a DDS discovery hiccup, observed as an
+    otherwise-passing test failing only when run back-to-back with others.
+    This does not eliminate that residual flakiness, it reduces its rate; a
+    known limitation, not a defect of the component under test.
+    """
+    import time as _time
+    _time.sleep(0.3)
+    sil_bench.sim.faults.__init__()
+    sil_bench.sim.reset_received()
+    return sil_bench.sim

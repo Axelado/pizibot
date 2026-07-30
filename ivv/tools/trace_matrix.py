@@ -31,6 +31,7 @@ STATUS_COVERED = "COVERED"
 STATUS_FAILING = "FAILING"
 STATUS_UNCOVERED = "UNCOVERED"
 STATUS_OUT_OF_CI = "OUT OF CI"
+STATUS_DEVIATION = "DEVIATION"
 
 
 def load_baseline() -> dict:
@@ -67,6 +68,10 @@ def _short_name(node_id: str) -> str:
 
 
 def requirement_status(requirement: dict, results: dict[str, str]) -> str:
+    # An approved deviation is a known, argued and tracked gap. It is reported
+    # prominently but does not block the gate, unlike an unnoticed one.
+    if requirement.get("deviation"):
+        return STATUS_DEVIATION
     if not results:
         return (
             STATUS_UNCOVERED
@@ -101,6 +106,7 @@ def build_rows(baseline: dict, campaign: dict) -> list[dict]:
                 "passing_cases": passing_cases,
                 "failing_cases": failing_cases,
                 "status": requirement_status(requirement, results),
+                "deviation": requirement.get("deviation"),
             }
         )
     return rows
@@ -113,10 +119,13 @@ def write_markdown(baseline: dict, rows: list[dict], path: Path) -> None:
         STATUS_FAILING: "KO",
         STATUS_UNCOVERED: "--",
         STATUS_OUT_OF_CI: "~~",
+        STATUS_DEVIATION: "!!",
     }
 
-    testable = [r for r in rows if r["verification"] == "Test"]
+    testable = [r for r in rows
+                if r["verification"] == "Test" and r["status"] != STATUS_DEVIATION]
     covered = [r for r in testable if r["status"] == STATUS_COVERED]
+    deviations = [r for r in rows if r["status"] == STATUS_DEVIATION]
     rate = 100.0 * len(covered) / len(testable) if testable else 0.0
 
     content = [
@@ -136,6 +145,7 @@ def write_markdown(baseline: dict, rows: list[dict], path: Path) -> None:
         f"| **Automated coverage rate** | **{rate:.0f} %** |",
         f"| Test cases executed | {sum(r['case_count'] for r in rows)} |",
         f"| Failing requirements | {sum(1 for r in rows if r['status'] == STATUS_FAILING)} |",
+        f"| **Accepted deviations** | **{len(deviations)}** |",
         "",
         "## Requirements to test cases",
         "",
@@ -164,6 +174,29 @@ def write_markdown(baseline: dict, rows: list[dict], path: Path) -> None:
         content += [
             f"- `{r['id']}` ({r['verification']}): {r['title']}" for r in out_of_ci
         ]
+
+    if deviations:
+        content += [
+            "",
+            "## Accepted deviations",
+            "",
+            "Requirements known not to be met, with an approved justification. "
+            "They are excluded from the coverage denominator and do not block "
+            "the gate, but they remain open.",
+            "",
+        ]
+        for row in deviations:
+            dev = row["deviation"]
+            content += [
+                f"### `{row['id']}` - {row['title']}",
+                "",
+                f"- **Criticality**: {row['criticality']}",
+                f"- **Tracking anomaly**: `{dev['anomaly']}`",
+                f"- **Accepted by**: {dev['accepted_by']} on {dev['date']}",
+                f"- **Justification**: {dev['reason'].strip()}",
+                f"- **Review**: {dev['review']}",
+                "",
+            ]
 
     uncovered = [r for r in rows if r["status"] == STATUS_UNCOVERED]
     if uncovered:
@@ -242,14 +275,16 @@ def main() -> int:
     write_markdown(baseline, rows, REPORTS_DIR / "traceability.md")
     write_csv(rows, REPORTS_DIR / "traceability.csv")
 
-    testable = [r for r in rows if r["verification"] == "Test"]
+    testable = [r for r in rows
+                if r["verification"] == "Test" and r["status"] != STATUS_DEVIATION]
     covered = [r for r in testable if r["status"] == STATUS_COVERED]
+    deviations = [r for r in rows if r["status"] == STATUS_DEVIATION]
     rate = 100.0 * len(covered) / len(testable) if testable else 0.0
 
     print(f"Traceability matrix written to {REPORTS_DIR.relative_to(IVV_ROOT.parent)}")
     print(
         f"  requirements: {len(rows)} | testable: {len(testable)} | "
-        f"covered: {len(covered)} ({rate:.0f} %)"
+        f"covered: {len(covered)} ({rate:.0f} %) | deviations: {len(deviations)}"
     )
 
     blockers = []

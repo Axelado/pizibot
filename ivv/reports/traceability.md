@@ -8,25 +8,26 @@ Requirements baseline: **1.0** (2026-07-27)
 
 | Indicator | Value |
 |---|---|
-| Requirements in baseline | 24 |
-| Requirements verified by automated test | 21 |
-| Requirements covered by a passing test | 21 |
+| Requirements in baseline | 28 |
+| Requirements verified by automated test | 24 |
+| Requirements covered by a passing test | 24 |
 | **Automated coverage rate** | **100 %** |
-| Test cases executed | 51 |
+| Test cases executed | 63 |
 | Failing requirements | 0 |
+| **Accepted deviations** | **1** |
 
 ## Requirements to test cases
 
 | State | Requirement | Title | Criticality | Verification | Test cases |
 |---|---|---|---|---|---|
-| OK | `REQ-MDL-001` | Robot model generation for both deployment targets | critical | Test | `test_model_expands_and_is_well_formed[false]`<br>`test_model_expands_and_is_well_formed[true]` |
+| OK | `REQ-MDL-001` | Robot model generation for both deployment targets | critical | Test | `test_model_expands_and_is_well_formed[false]`<br>`test_model_expands_and_is_well_formed[true]`<br>`test_n1_activation_against_the_simulator` |
 | OK | `REQ-MDL-002` | Kinematic tree validity | critical | Test | `test_kinematic_tree_is_valid[false]`<br>`test_kinematic_tree_is_valid[true]`<br>`test_wheel_joints_are_present[false]`<br>`test_wheel_joints_are_present[true]` |
 | OK | `REQ-MDL-003` | Hardware plugin excluded from simulation | major | Test | `test_real_hardware_interface_absent_in_simulation` |
 | OK | `REQ-MDL-004` | Command limits derived from the mechanical model | major | Test | `test_command_limits_derived_from_model[false]` |
 | OK | `REQ-MEC-001` | Robot radius consistency between model and costmaps | major | Test | `test_costmap_robot_radius_matches_urdf[global_costmap]`<br>`test_costmap_robot_radius_matches_urdf[local_costmap]` |
 | OK | `REQ-MEC-002` | Wheel parameter consistency between URDF and controller | critical | Test | `test_controller_wheel_radius_matches_urdf`<br>`test_controller_wheel_separation_matches_urdf`<br>`test_hardware_interface_parameters_derived_from_urdf` |
 | OK | `REQ-MEC-003` | Inflation margin greater than robot radius | major | Test | `test_inflation_margin_exceeds_robot_radius[global_costmap]`<br>`test_inflation_margin_exceeds_robot_radius[local_costmap]` |
-| OK | `REQ-KIN-001` | Commanded linear velocity bounded by hardware capability | critical | Test | `test_linear_velocity_within_hardware_envelope[nav2/MPPI(vx_max)]`<br>`test_linear_velocity_within_hardware_envelope[nav2/velocity_smoother]`<br>`test_linear_velocity_within_hardware_envelope[teleop_joy/normal]`<br>`test_linear_velocity_within_hardware_envelope[teleop_joy/turbo]`<br>`test_velocity_bounds_are_symmetric` |
+| OK | `REQ-KIN-001` | Commanded linear velocity bounded by hardware capability | critical | Test | `test_linear_velocity_within_hardware_envelope[nav2/MPPI(vx_max)]`<br>`test_linear_velocity_within_hardware_envelope[nav2/velocity_smoother]`<br>`test_linear_velocity_within_hardware_envelope[teleop_joy/normal]`<br>`test_linear_velocity_within_hardware_envelope[teleop_joy/turbo]`<br>`test_n6_saturation_observed_dynamically`<br>`test_velocity_bounds_are_symmetric` |
 | OK | `REQ-KIN-002` | Commanded angular velocity bounded by hardware capability | major | Test | `test_angular_velocity_within_hardware_envelope[nav2/MPPI(wz_max)]`<br>`test_angular_velocity_within_hardware_envelope[nav2/velocity_smoother]`<br>`test_angular_velocity_within_hardware_envelope[teleop_joy/normal]`<br>`test_angular_velocity_within_hardware_envelope[teleop_joy/turbo]`<br>`test_velocity_bounds_are_symmetric` |
 | ~~ | `REQ-KIN-003` | Consistency between comments and teleoperation parameter values | minor | Inspection | _none_ |
 | OK | `REQ-MUX-001` | Uniqueness and ordering of arbitration priorities | critical | Test | `test_manual_take_over_outranks_navigation[joystick]`<br>`test_manual_take_over_outranks_navigation[keyboard]`<br>`test_manual_take_over_outranks_navigation[web]`<br>`test_priorities_are_unique`<br>`test_priority_order_matches_specification` |
@@ -41,7 +42,11 @@ Requirements baseline: **1.0** (2026-07-27)
 | ~~ | `REQ-LOC-004` | Bounded localization drift on a reference path | major | Demonstration | _none_ |
 | OK | `REQ-NAV-001` | Consistent base frame across navigation components | critical | Test | `test_base_frame_consistency` |
 | ~~ | `REQ-NAV-002` | Goal reached without collision | critical | Demonstration | _none_ |
+| OK | `REQ-ICD-001` | Telemetry frames parsed in conformance with ICD-SERIAL-001 | critical | Test | `test_f3_split_frames_are_still_reassembled_under_motion`<br>`test_f5_item_a_survives_a_silent_peer`<br>`test_n3_encoder_ticks_reach_joint_states`<br>`test_n4_imu_reaches_the_imu_topic`<br>`test_n5_battery_reaches_the_battery_topic` |
+| OK | `REQ-ICD-002` | Malformed telemetry frames rejected without corrupting state | critical | Test | `test_f1_frozen_encoders_hold_position_steady`<br>`test_f2_corrupt_encoder_frames_leave_previous_position`<br>`test_f8_tick_counter_near_int32_wrap_does_not_crash` |
+| OK | `REQ-ICD-003` | Command frames emitted in conformance with ICD-SERIAL-001 | critical | Test | `test_n2_cmd_vel_becomes_wheel_vel`<br>`test_n2b_rotation_produces_opposite_wheel_signs` |
 | OK | `REQ-SAF-001` | Automatic stop on command loss | critical | Test | `test_stop_on_command_loss` |
+| !! | `REQ-SAF-003` | Motors stopped on loss of the command link | critical | Test | _none_ |
 | OK | `REQ-SAF-002` | Mandatory enable button for gamepad teleoperation | critical | Test | `test_dead_man_button_enabled_in_teleoperation` |
 
 ## Requirements verified outside continuous integration
@@ -51,3 +56,16 @@ These requirements are covered by a manual procedure (see `ivv/test_plan.md`) an
 - `REQ-KIN-003` (Inspection): Consistency between comments and teleoperation parameter values
 - `REQ-LOC-004` (Demonstration): Bounded localization drift on a reference path
 - `REQ-NAV-002` (Demonstration): Goal reached without collision
+
+## Accepted deviations
+
+Requirements known not to be met, with an approved justification. They are excluded from the coverage denominator and do not block the gate, but they remain open.
+
+### `REQ-SAF-003` - Motors stopped on loss of the command link
+
+- **Criticality**: critical
+- **Tracking anomaly**: `ANO-006`
+- **Accepted by**: Mathias-Axel NIATO on 2026-07-30
+- **Justification**: The firmware holds the last received setpoint indefinitely; no watchdog exists. The fix touches the 100 Hz control loop of a firmware that cannot currently be flashed or bench-tested, so it must be validated on the target rather than merely compiled.
+- **Review**: Before any operation of the robot outside direct visual supervision
+

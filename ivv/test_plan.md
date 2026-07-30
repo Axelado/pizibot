@@ -82,6 +82,41 @@ and checks the integrity of the resulting kinematic tree.
 - Target defect classes: model failing to generate, missing joint, hardware
   plugin instantiated on the wrong target.
 
+### L2b - SIL dynamic verification (automated, ROS 2 container)
+
+Drives the real `pizibot_hw_interface` component (Item A of `ICD-SERIAL-001`)
+against `ivv/bench/esp32_sim.py`, a Python peer that implements the ICD over a
+pseudo-terminal. No hardware attached: the component opens a real serial
+device, in raw mode, at the real rates, and runs its real lifecycle.
+
+Levels L0-L2 verify configuration and static structure. This is the only level
+that verifies **dynamic behaviour** of a real component under a real (if
+simulated) protocol exchange: activation, kinematics, saturation observed on
+the wire rather than inferred from parameters, and the component's response to
+a misbehaving peer (frozen, corrupted, or split telemetry).
+
+- Requires a built `pizibot_description` and `pizibot_hw_interface`, and the
+  ROS 2 tooling of L2.
+- Target defect classes: dynamic saturation, encoder-to-radian conversion
+  errors, malformed-frame handling, and any configuration item that is
+  syntactically valid but has no observable effect (the class behind `ANO-002`
+  and `ANO-003`).
+- **Scope limit.** The bench exercises Item A only. `ANO-006` (no command
+  watchdog) lives in Item B, the firmware, which this bench replaces with a
+  simulator precisely so Item A can be tested without hardware. A fault
+  injected into the simulator proves something about the simulator, not about
+  the real firmware; verifying `ANO-006` itself needs the real board on a
+  bench, not this one. See `test_f5_item_a_survives_a_silent_peer` for the
+  boundary drawn explicitly in code.
+- **Known residual flakiness.** Running many `sil`-marked cases against the
+  same session-scoped bench in tight succession occasionally hits a DDS
+  discovery hiccup or a stray subprocess overlap between cases (observed rate:
+  roughly 1 in 12-13 combined runs during development, zero in isolation).
+  Mitigated with retries in `echo_topic`, a settle delay between cases, and
+  reading steady-state values rather than the first one observed, but not
+  eliminated outright. A failure in this level should be re-run once before
+  being treated as a real regression.
+
 ### L3 - System validation (manual, sim then real robot)
 
 Scenarios played on the reference map, outside continuous integration.
@@ -147,7 +182,12 @@ as covered, and a failure is never erased.
 
 - Levels L1 and L2 verify **configuration** and the **model**, not runtime
   dynamic behaviour. A correctly configured component may still misbehave.
+  Level L2b covers dynamic behaviour for Item A of `ICD-SERIAL-001`, but not
+  for the rest of the system.
 - Level L3 is not automated: it is not replayed on every change, and its outcome
   is not automatically recorded in the matrix.
-- There is no Hardware-in-the-Loop bench: coverage of the real hardware
-  interfaces (ESP32 serial link, sensors) relies on manual testing.
+- There is no Hardware-in-the-Loop bench. L2b is Software-in-the-Loop: it
+  verifies the ROS-side hardware interface against a simulated firmware peer,
+  not the real ESP32 board. `ANO-006`, which lives in the real firmware, is
+  explicitly out of reach of the current automated levels; closing it needs a
+  bench with the actual board, or manual verification on the real robot.
