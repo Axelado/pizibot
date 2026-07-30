@@ -2,12 +2,17 @@ name: IVV
 
 # Integration, verification and validation pipeline.
 #
+#   static-analysis            : coding rules, automated inspection (Python + C++)
 #   configuration-verification : consistency of the configuration artifacts (bare host)
 #   model-validation           : URDF expansion and validation (ROS 2 container)
 #   qualification              : coverage aggregation and qualification gate
 #
 # The qualification gate blocks the merge when a requirement whose verification
 # method is "Test" is not covered by any passing test case.
+#
+# Static analysis is deliberately kept out of the qualification gate: it
+# verifies coding rules, not product requirements, so it does not belong in the
+# requirement coverage matrix. It is an independent merge barrier.
 
 on:
   push:
@@ -16,6 +21,56 @@ on:
   workflow_dispatch:
 
 jobs:
+  static-analysis:
+    name: Static analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the analysers
+        run: |
+          pip install flake8
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cppcheck
+
+      # Tier 1: real defects only. Undefined names, unused imports and
+      # variables, redefinitions, syntax errors. Every finding is a bug or dead
+      # code, so this stage blocks the merge.
+      - name: Python - real defects (blocking)
+        run: flake8 --select=F,E9 ivv pizibot_*
+
+      # C++ sources. --error-exitcode=1 makes any warning fail the job.
+      - name: C++ - cppcheck (blocking)
+        run: |
+          cppcheck --enable=warning,performance,portability \
+            --inline-suppr \
+            --suppress=missingInclude \
+            --suppress=missingIncludeSystem \
+            --error-exitcode=1 \
+            --quiet \
+            pizibot_navigation/src pizibot_gz/src pizibot_vision/src
+
+      # Tier 2: coding style. Reported, never blocking: the rule postdates the
+      # code, so the debt is burned down incrementally rather than in one pass.
+      - name: Python - coding style (report only)
+        if: always()
+        run: |
+          {
+            echo "## Coding style report"
+            echo
+            echo "Non-blocking. Configuration in \`setup.cfg\`."
+            echo
+            echo '```'
+            flake8 ivv pizibot_* || true
+            echo '```'
+            echo
+            echo "Total: $(flake8 ivv pizibot_* | wc -l) findings"
+          } >> "$GITHUB_STEP_SUMMARY"
+
   configuration-verification:
     name: Configuration verification
     runs-on: ubuntu-latest

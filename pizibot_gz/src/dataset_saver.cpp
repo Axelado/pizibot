@@ -113,7 +113,7 @@ private:
   {
     for (const auto &t : tf_msg->transforms)
     {
-      if (t.header.frame_id == "odom" and t.child_frame_id == "base_link")
+      if (t.header.frame_id == "odom" && t.child_frame_id == "base_link")
       {
         double x = t.transform.translation.x;
         double y = t.transform.translation.y;

@@ -25,11 +25,12 @@ Requirements, traced test cases and a coverage gate live in [`ivv/`](ivv/README.
 | Requirements baseline | 24 requirements, 21 verified by automated test |
 | Test cases | 50, each traced to a requirement |
 | Automated coverage | 100 % of testable requirements |
-| CI | `.github/workflows/ivv.yml` — config verification, URDF model validation under `ros:jazzy`, qualification gate |
+| CI | `.github/workflows/ivv.yml` — static analysis, config verification, URDF model validation under `ros:jazzy`, qualification gate |
 
 ```bash
 python -m pytest ivv/tests -ra          # run the campaign
 python ivv/tools/trace_matrix.py --gate # traceability matrix + qualification gate
+flake8 --select=F,E9 ivv pizibot_*      # static analysis, blocking tier
 ```
 
 ## Related Repositories

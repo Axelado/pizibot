@@ -25,6 +25,8 @@ ivv/
   tools/trace_matrix.py            Coverage matrix + qualification gate
   anomalies/                       Anomaly reports (ANO-TEMPLATE.md as a model)
   reports/                         Generated: trace-<env>.json, traceability.md/.csv
+
+setup.cfg                          Static analysis ruleset (repository root)
 ```
 
 ## Usage
@@ -51,7 +53,7 @@ python ivv/tools/trace_matrix.py --gate
 | Requirements verified by automated test | 21 |
 | Test cases | 50 |
 | Automated coverage rate | 100 % |
-| Anomalies detected and fixed | 1 (`ANO-001`) |
+| Anomalies detected | 3 (`ANO-001` fixed, `ANO-002` and `ANO-003` pending a decision) |
 
 Full matrix: [`reports/traceability.md`](reports/traceability.md).
 
@@ -72,6 +74,7 @@ the baseline without an associated verification.
 
 | Job | Environment | Role |
 |---|---|---|
+| `static-analysis` | bare Ubuntu runner | Coding rules: flake8 (Python) and cppcheck (C++) |
 | `configuration-verification` | bare Ubuntu runner | Consistency of the configuration artifacts |
 | `model-validation` | `ros:jazzy-ros-base` container | URDF expansion and validation (both targets) |
 | `qualification` | bare Ubuntu runner | Campaign aggregation, matrix, gate |

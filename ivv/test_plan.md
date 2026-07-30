@@ -37,6 +37,32 @@ error nor a start-up error, only a silent behavioural degradation at runtime.
 
 ## 3. Test levels
 
+### L0 - Static analysis (automated, bare host)
+
+Automated inspection of the source code against coding rules, without executing
+it. Verifies **coding rules**, not product requirements: findings therefore do
+not appear in the requirement coverage matrix, and this level is an independent
+merge barrier rather than part of the qualification gate.
+
+Two tiers, configured in `setup.cfg`:
+
+| Tier | Scope | Enforcement |
+|---|---|---|
+| Real defects | `flake8 --select=F,E9` (Python), `cppcheck --enable=warning` (C++) | Blocking |
+| Coding style | full `flake8` ruleset | Reported only |
+
+The split is deliberate. Turning a style rule into a blocking gate on a codebase
+that predates it produces hundreds of findings at once and gets disabled within
+a week. Only defects block; style debt is burned down incrementally.
+
+Note on reproducibility: the blocking tier relies on pyflakes, always available,
+so its result is identical everywhere. The style tier depends on which flake8
+plugins are installed (the ROS 2 `ament_flake8` plugin set adds import-order and
+docstring rules), so its count is indicative rather than absolute.
+
+Target defect classes: undefined name, unused import or variable, dead code,
+redefinition, C++ resource and portability warnings.
+
 ### L1 - Configuration verification (automated, bare host)
 
 Checks that the configuration artifacts stay mutually consistent and consistent
