@@ -27,13 +27,22 @@ from pathlib import Path
 
 from esp32_sim import Esp32Simulator
 
-def _discover_workspace() -> Path:
-    """Locate the colcon workspace root.
+def _discover_workspace() -> Path | None:
+    """Locate the colcon workspace root, or None if it cannot be found.
 
     `PIZIBOT_WORKSPACE` overrides discovery (set by CI, where the workspace
     is not the developer's local path). Otherwise, walk up from this file
     until a `src/pizibot` directory is found: this file lives at
     `<workspace>/src/pizibot/ivv/bench/bench.py`, five levels down.
+
+    Deliberately never raises. `bench.py` is imported by every IVV test
+    session through conftest's `_bench_available()` check, including on hosts
+    that never build a colcon workspace at all (the bare-host configuration
+    job checks out the repo flat, with no `src/pizibot` prefix). Importing
+    this module must stay a graceful "the bench is unavailable here" outcome,
+    never a crash: the crash starves `bench_available()` and `pytest.skip()`
+    of the chance to run at all, since it happens at import time, one call
+    away from either.
     """
     import os as _os
     env_ws = _os.environ.get("PIZIBOT_WORKSPACE")
@@ -43,20 +52,22 @@ def _discover_workspace() -> Path:
     workspace = Path(__file__).resolve().parents[4]
     if (workspace / "src" / "pizibot").is_dir():
         return workspace
-    raise RuntimeError(
-        "could not locate the colcon workspace root; set PIZIBOT_WORKSPACE"
-    )
+    return None
 
 
 WORKSPACE = _discover_workspace()
-XACRO_MODEL = (WORKSPACE / "src/pizibot/pizibot_description/urdf"
-               / "pizibot.urdf.xacro")
+XACRO_MODEL = (
+    WORKSPACE / "src/pizibot/pizibot_description/urdf/pizibot.urdf.xacro"
+    if WORKSPACE else None
+)
 RSP_BIN = "/opt/ros/jazzy/lib/robot_state_publisher/robot_state_publisher"
 CM_BIN = "/opt/ros/jazzy/lib/controller_manager/ros2_control_node"
 SPAWNER_BIN = "/opt/ros/jazzy/lib/controller_manager/spawner"
 
-_SETUP = (f"source /opt/ros/jazzy/setup.bash && "
-          f"source {WORKSPACE}/install/setup.bash")
+_SETUP = (
+    f"source /opt/ros/jazzy/setup.bash && source {WORKSPACE}/install/setup.bash"
+    if WORKSPACE else None
+)
 
 
 def ros_environment() -> dict[str, str]:
@@ -284,7 +295,9 @@ diff_drive_controller:
 
 
 def bench_available() -> bool:
-    """The bench needs ROS, the built workspace and the plugin installed."""
+    """The bench needs a discovered workspace, ROS, and the plugin installed."""
+    if WORKSPACE is None:
+        return False
     return (Path(RSP_BIN).exists()
             and Path(CM_BIN).exists()
             and (WORKSPACE / "install/pizibot_hw_interface").exists()

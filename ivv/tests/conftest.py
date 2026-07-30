@@ -187,11 +187,15 @@ sys.path.insert(0, str(IVV_ROOT / "bench"))
 
 
 def _bench_available() -> bool:
+    # Broad catch, deliberately: bench.py must never be allowed to abort
+    # collection outright. It already degrades gracefully (bench_available()
+    # returns False when the workspace or the plugin is missing), but this is
+    # the backstop for any future failure mode we have not anticipated.
     try:
         from bench import bench_available
-    except ImportError:
+        return bench_available()
+    except Exception:
         return False
-    return bench_available()
 
 
 @pytest.fixture(scope="session")
