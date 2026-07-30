@@ -36,12 +36,18 @@ source install/setup.bash
 ros2 launch pizibot_hardware launch_real_robot.launch.py
 ```
 
-Starts: RPLidar · robot_state_publisher · controller_manager · diff_drive_controller · joint_state_broadcaster · twist_mux · ESP32-CAM stream
+Starts: RPLidar · robot_state_publisher · controller_manager · diff_drive_controller · joint_state_broadcaster · twist_mux · camera · web UI
 
-With web interface:
+Launch arguments:
+
+| Argument           | Default | Description                                               |
+|--------------------|---------|-----------------------------------------------------------|
+| `enable_remote_ui` | `true`  | rosbridge + web_video_server + HTTP server for the web UI |
+| `enable_camera`    | `true`  | camera node (`camera_ros`)                                |
 
 ```bash
-ros2 launch pizibot_hardware launch_real_robot.launch.py enable_remote_ui:=true
+# Disable the web interface and/or the camera
+ros2 launch pizibot_hardware launch_real_robot.launch.py enable_remote_ui:=false enable_camera:=false
 ```
 
 ### Simulation (Gazebo Harmonic)

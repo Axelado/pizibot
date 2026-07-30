@@ -26,6 +26,12 @@ def generate_launch_description():
         description='Launch rosbridge + web_video_server + HTTP server for the web UI'
     )
 
+    enable_camera_arg = DeclareLaunchArgument(
+        'enable_camera',
+        default_value='false',
+        description='Launch the camera node'
+    )
+
     lidar = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(pkg_path, 'launch', 'rplidar.launch.py')
@@ -88,8 +94,16 @@ def generate_launch_description():
         condition=IfCondition(LaunchConfiguration('enable_remote_ui'))
     )
 
+    camera = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(pkg_path, 'launch', 'camera.launch.py')
+        ),
+        condition=IfCondition(LaunchConfiguration('enable_camera'))
+    )
+
     return LaunchDescription([
         enable_remote_ui_arg,
+        enable_camera_arg,
         twist_mux,
         rsp,
         delayed_controller_manager,
@@ -97,4 +111,5 @@ def generate_launch_description():
         delayed_diff_drive_spawner,
         lidar,
         remote_ui,
+        camera,
     ])

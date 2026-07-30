@@ -90,7 +90,7 @@ def launch_setup(context, *args, **kwargs):
 
     return [
         slam,
-        # navigation,
+        navigation,
         joystick_teleop,
         keyboard_teleop,
         rviz2,

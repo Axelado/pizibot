@@ -1,0 +1,13 @@
+camera_node:
+  ros__parameters:
+    camera: 0              # camera index (int) or ID string
+    format: "MJPEG"       # pixel format: BGR888, MJPEG, YUV420, ... (empty = auto)
+    role: "viewfinder"     # stream role: raw, still, video, viewfinder
+    width: 320             # image width in pixels (0 = auto)
+    height: 240            # image height in pixels (0 = auto)
+    sensor_mode: ""        # raw sensor mode "[width]:[height]" (empty = not used)
+    frame_id: "camera_link_optical"     # TF frame ID in image message headers
+    orientation: 0         # camera rotation: 0, 90, 180 or 270 degrees
+    jpeg_quality: 50       # JPEG compression quality (1-100)
+    use_node_time: false   # true = ROS node clock, false = sensor hardware timestamp
+    camera_info_url: ""    # URL to calibration YAML file (empty = no calibration)
