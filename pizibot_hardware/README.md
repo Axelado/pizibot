@@ -11,6 +11,7 @@ This package orchestrates all hardware components of the real robot:
 - **twist_mux** — velocity command multiplexer (navigation, joystick, keyboard, web UI, visual tracking)
 - **ESP32-CAM** — HTTP video stream → `/camera/image_raw`
 - **pizibot_hw_interface** — hardware interface plugin (serial communication with ESP32)
+- **16x2 I2C LCD** — status display (battery, speed, navigation state)
 
 ## Status
 
@@ -28,6 +29,12 @@ The web remote interface (rosbridge + web_video_server + HTTP server) is launche
 ros2 launch pizibot_hardware launch_real_robot.launch.py enable_remote_ui:=false
 ```
 
+The LCD status display is also launched by default. To disable it:
+
+```bash
+ros2 launch pizibot_hardware launch_real_robot.launch.py enable_lcd:=false
+```
+
 ### Verify hardware is up
 
 ```bash
@@ -42,16 +49,124 @@ ros2 topic pub /diff_drive_controller/cmd_vel geometry_msgs/msg/Twist \
   "{linear: {x: 0.1}, angular: {z: 0.0}}" --once
 ```
 
+## LCD Status Display
+
+A 16x2 character LCD wired through a PCF8574 I2C expander ("LCD I2C backpack")
+shows live robot status, split across two nodes:
+
+- **`lcd_display_node`** — low-level driver. Talks to `/dev/i2c-N` directly via
+  `ioctl` (no smbus dependency) and drives the HD44780 controller in 4-bit
+  mode. Knows nothing about ROS topics beyond what it's told to print.
+- **`robot_status_node`** — aggregates robot state from several topics and
+  republishes a formatted 2-line summary on `lcd/text` at a fixed rate. Kept
+  separate from the driver so the same status text can later be reused by
+  other consumers (e.g. a "virtual LCD" widget in the remote web UI via
+  rosbridge) without touching the I2C code.
+
+### Wiring convention (PCF8574 → HD44780)
+
+| PCF8574 pin | HD44780 pin |
+| ----------- | ----------- |
+| P0 | RS |
+| P1 | RW (unused, always write) |
+| P2 | EN |
+| P3 | Backlight |
+| P4-P7 | D4-D7 |
+
+Find the I2C address with:
+
+```bash
+i2cdetect -y 1   # typically 0x27 or 0x3f
+```
+
+### `lcd_display_node`
+
+Drives the screen. Turns the backlight **on** at startup and sends `clear()`
++ backlight **off** when the node stops (Ctrl+C or `ros2 lifecycle`/process
+kill), so the screen doesn't stay lit with stale text after a shutdown.
+
+Topic `lcd/text` (`std_msgs/String`) accepts two formats:
+
+| Format | Effect |
+| ------ | ------ |
+| `"N:text"` (`N` = `0` or `1`) | Writes only that row, leaves the other row untouched, e.g. `"1:Battery low"` |
+| `"line1\nline2"` | Rewrites both rows at once, e.g. `"Hello\nWorld"` |
+
+Each line is padded/truncated to 16 characters so it always overwrites the
+full row (no leftover characters from a previous, longer message).
+
+Services:
+
+| Service | Type | Effect |
+| ------- | ---- | ------ |
+| `lcd/clear` | `std_srvs/Empty` | Clears the screen |
+| `lcd/backlight` | `std_srvs/SetBool` | Turns the backlight on/off |
+
+Parameters (`param/lcd.yaml`):
+
+| Parameter | Default | Description |
+| --------- | ------- | ----------- |
+| `i2c_bus` | `/dev/i2c-1` | I2C bus device exposing the PCF8574 |
+| `i2c_address` | `0x27` | PCF8574 slave address |
+
+### `robot_status_node`
+
+Subscribes to battery, odometry and Nav2 status, and republishes a 2-line
+summary on `lcd/text` (format `"line1\nline2"`) on a timer:
+
+- **Line 0** shows the current speed (`"V <linear> W <angular>"`) while the
+  robot is moving (`|linear| > linear_velocity_threshold` or
+  `|angular| > angular_velocity_threshold`), and falls back to the battery
+  status (`"Batt <pct>% <voltage>V"`) while stationary.
+- **Line 1** shows the Nav2 navigation status (`Idle` / `Accepted` /
+  `Moving` / `Canceling` / `Reached` / `Canceled` / `Failed`).
+
+Navigation status is read from the action server's own status topic
+(`<action>/_action/status`, `action_msgs/msg/GoalStatusArray`) instead of
+through an `rclcpp_action` client: an action client only observes goals it
+sent itself, so this lets the node see goals sent by *any* node (e.g.
+`pizibot_voice`), not just ones it would send.
+
+Parameters (`param/robot_status.yaml`):
+
+| Parameter | Default | Description |
+| --------- | ------- | ----------- |
+| `battery_topic` | `/battery_state` | `sensor_msgs/BatteryState` source |
+| `odom_topic` | `/diff_drive_controller/odom` | `nav_msgs/Odometry` source |
+| `nav_status_topic` | `/navigate_to_pose/_action/status` | Nav2 action status source |
+| `update_rate` | `1.0` (Hz) | How often to republish on `lcd/text` |
+| `linear_velocity_threshold` | `0.002` (m/s) | Above this, line 0 shows speed instead of battery |
+| `angular_velocity_threshold` | `0.005` (rad/s) | Above this, line 0 shows speed instead of battery |
+
+### Manual testing
+
+```bash
+ros2 launch pizibot_hardware lcd.launch.py
+ros2 topic pub --once /lcd/text std_msgs/msg/String "data: '1:Battery low'"
+ros2 topic pub --once /lcd/text std_msgs/msg/String "data: 'Hello\nWorld'"
+ros2 service call /lcd/clear std_srvs/srv/Empty
+ros2 service call /lcd/backlight std_srvs/srv/SetBool "{data: false}"
+```
+
 ## Package Structure
 
 ```text
 pizibot_hardware/
+├── include/pizibot_hardware/
+│   └── lcd_i2c.hpp                   # PCF8574/HD44780 low-level driver (header)
+├── src/
+│   ├── lcd_i2c.cpp                   # PCF8574/HD44780 low-level driver (impl)
+│   ├── lcd_display_node.cpp          # LCD driver node (lcd/text, lcd/clear, lcd/backlight)
+│   └── robot_status_node.cpp         # Battery/speed/nav aggregator → lcd/text
 ├── launch/
 │   ├── launch_real_robot.launch.py   # Main real robot launch
+│   ├── lcd.launch.py                 # lcd_display_node + robot_status_node
 │   └── rplidar.launch.py             # RPLidar A1 launch
 ├── param/
 │   ├── robot_controllers.yaml        # diff_drive_controller + joint_state_broadcaster
-│   └── twist_mux.yaml                # Velocity multiplexer sources and priorities
+│   ├── twist_mux.yaml                # Velocity multiplexer sources and priorities
+│   ├── lcd.yaml                      # LCD I2C bus/address
+│   └── robot_status.yaml             # Status aggregator topics/thresholds
 ├── scripts/
 │   └── esp32cam_stream_getter.py     # ESP32-CAM HTTP stream → ROS Image
 └── rviz/
@@ -87,8 +202,10 @@ Output remapped to `diff_drive_controller/cmd_vel`.
 ### Launch arguments
 
 | Argument             | Default  | Description                                                       |
-|----------------------|----------|-------------------------------------------------------------------|
+|----------------------|----------|---------------------------------------------------------------------|
 | `enable_remote_ui`   | `true`   | Launch rosbridge + web_video_server + HTTP server for the web UI  |
+| `enable_camera`      | `false`  | Launch the camera node                                            |
+| `enable_lcd`         | `true`   | Launch the I2C LCD display + status aggregator nodes               |
 
 ### Serial port
 
@@ -123,6 +240,7 @@ sudo udevadm control --reload-rules && sudo udevadm trigger
 | `/imu` | `Imu` | IMU data (from ESP32 via hw_interface) |
 | `/battery_state` | `BatteryState` | Battery (from ESP32 via hw_interface) |
 | `/cmd_vel_web` | `TwistStamped` | Web UI joystick commands (priority 20) |
+| `/lcd/text` | `String` | LCD display content (see [LCD Status Display](#lcd-status-display)) |
 
 ## Dependencies
 
