@@ -111,6 +111,19 @@ Parameters (`param/lcd.yaml`):
 | `i2c_address` | `0x27` | PCF8574 slave address |
 | `backlight` | `false` | Backlight state at node startup |
 
+#### Backlight off at boot
+
+The PCF8574 powers up with its outputs high, so the backlight is lit as soon as
+the Pi is powered. `scripts/lcd-backlight-off.service` turns it off during boot
+(it assumes bus 1 and address `0x27`; needs `i2c-tools`). From the
+`pizibot_hardware` directory:
+
+```bash
+sudo cp scripts/lcd-backlight-off.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now lcd-backlight-off.service
+```
+
 ### `robot_status_node`
 
 Subscribes to battery, odometry and Nav2 status, and republishes a 2-line
@@ -170,7 +183,8 @@ pizibot_hardware/
 │   ├── lcd.yaml                      # LCD I2C bus/address
 │   └── robot_status.yaml             # Status aggregator topics/thresholds
 ├── scripts/
-│   └── esp32cam_stream_getter.py     # ESP32-CAM HTTP stream → ROS Image
+│   ├── esp32cam_stream_getter.py     # ESP32-CAM HTTP stream → ROS Image
+│   └── lcd-backlight-off.service     # systemd unit: LCD backlight off at boot
 └── rviz/
     └── viz_real_bot.rviz             # RViz preset for real robot
 ```
