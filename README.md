@@ -60,18 +60,19 @@ source install/setup.bash
 ros2 launch pizibot_hardware launch_real_robot.launch.py
 ```
 
-Starts: RPLidar · robot_state_publisher · controller_manager · diff_drive_controller · joint_state_broadcaster · twist_mux · camera · web UI
+Starts: RPLidar · robot_state_publisher · controller_manager · diff_drive_controller · joint_state_broadcaster · twist_mux · camera · web UI · LCD status display
 
 Launch arguments:
 
 | Argument           | Default | Description                                               |
 |--------------------|---------|-----------------------------------------------------------|
 | `enable_remote_ui` | `true`  | rosbridge + web_video_server + HTTP server for the web UI |
-| `enable_camera`    | `true`  | camera node (`camera_ros`)                                |
+| `enable_camera`    | `false` | camera node (`camera_ros`)                                |
+| `enable_lcd`       | `true`  | I2C LCD status display                                    |
 
 ```bash
-# Disable the web interface and/or the camera
-ros2 launch pizibot_hardware launch_real_robot.launch.py enable_remote_ui:=false enable_camera:=false
+# Enable the camera, disable the web interface
+ros2 launch pizibot_hardware launch_real_robot.launch.py enable_remote_ui:=false enable_camera:=true
 ```
 
 ### Simulation (Gazebo Harmonic)
@@ -125,6 +126,7 @@ ros2 launch pizibot_gz dataset_save.launch.py
 
 - **Motor Control**: Differential drive via `ros2_control` + ESP32 hardware interface
 - **Sensor Integration**: RPLidar A1, ESP32-CAM, IMU, battery monitoring
+- **Status Display**: 16x2 I2C LCD showing battery, speed and navigation status
 - **SLAM**: Online mapping with SLAM Toolbox
 - **Navigation**: Autonomous movement and path planning with Nav2
 - **Computer Vision**: Camera image capture, publishing, and semantic segmentation in simulation

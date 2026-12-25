@@ -65,6 +65,10 @@ public:
         msg_.pose.pose.orientation.z = sin(yaw / 2.0);
         msg_.pose.pose.orientation.w = cos(yaw / 2.0);
 
+        pose_x_ = pose[0];
+        pose_y_ = pose[1];
+        pose_yaw_ = yaw;
+
         // Set default covariance values for AMCL
         // Covariance matrix is 6x6, stored row-major
         msg_.pose.covariance[0] = 0.25;   // x variance

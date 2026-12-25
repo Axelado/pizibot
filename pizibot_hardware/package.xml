@@ -11,6 +11,12 @@
   <buildtool_depend>ament_cmake_python</buildtool_depend>
 
   <depend>rclpy</depend>
+  <depend>rclcpp</depend>
+  <depend>std_msgs</depend>
+  <depend>std_srvs</depend>
+  <depend>sensor_msgs</depend>
+  <depend>nav_msgs</depend>
+  <depend>action_msgs</depend>
 
   <exec_depend>pizibot_description</exec_depend>
   <exec_depend>pizibot_hw_interface</exec_depend>

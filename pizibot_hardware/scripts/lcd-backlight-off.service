@@ -1,0 +1,11 @@
+[Unit]
+Description=Turn off LCD backlight at boot
+After=dev-i2c-1.device
+Wants=dev-i2c-1.device
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/i2cset -y 1 0x27 0x00
+
+[Install]
+WantedBy=multi-user.target

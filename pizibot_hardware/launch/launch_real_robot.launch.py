@@ -32,6 +32,12 @@ def generate_launch_description():
         description='Launch the camera node'
     )
 
+    enable_lcd_arg = DeclareLaunchArgument(
+        'enable_lcd',
+        default_value='true',
+        description='Launch the I2C LCD display node'
+    )
+
     lidar = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(pkg_path, 'launch', 'rplidar.launch.py')
@@ -101,9 +107,17 @@ def generate_launch_description():
         condition=IfCondition(LaunchConfiguration('enable_camera'))
     )
 
+    lcd = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(pkg_path, 'launch', 'lcd.launch.py')
+        ),
+        condition=IfCondition(LaunchConfiguration('enable_lcd'))
+    )
+
     return LaunchDescription([
         enable_remote_ui_arg,
         enable_camera_arg,
+        enable_lcd_arg,
         twist_mux,
         rsp,
         delayed_controller_manager,
@@ -112,4 +126,5 @@ def generate_launch_description():
         lidar,
         remote_ui,
         camera,
+        lcd,
     ])
