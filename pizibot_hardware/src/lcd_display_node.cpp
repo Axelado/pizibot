@@ -53,6 +53,7 @@ public:
   {
     declare_parameter<std::string>("i2c_bus", "/dev/i2c-1");
     declare_parameter<int>("i2c_address", 0x27);
+    declare_parameter<bool>("backlight", false);  // initial backlight state
 
     const auto bus = get_parameter("i2c_bus").as_string();
     const auto address = static_cast<int>(get_parameter("i2c_address").as_int());
@@ -64,8 +65,8 @@ public:
         bus.c_str(), address);
       lcd_.reset();
     } else {
+      lcd_->backlight(get_parameter("backlight").as_bool());
       lcd_->init();
-      lcd_->backlight(true);
       RCLCPP_INFO(get_logger(), "LCD ready on %s @ 0x%02X", bus.c_str(), address);
     }
 

@@ -2,3 +2,4 @@ lcd_display_node:
   ros__parameters:
     i2c_bus: "/dev/i2c-1"  # I2C bus device exposing the LCD's PCF8574 expander
     i2c_address: 0x27       # PCF8574 slave address
+    backlight: false        # initial backlight state (toggle later via /lcd/backlight)

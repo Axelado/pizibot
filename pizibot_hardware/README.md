@@ -81,7 +81,8 @@ i2cdetect -y 1   # typically 0x27 or 0x3f
 
 ### `lcd_display_node`
 
-Drives the screen. Turns the backlight **on** at startup and sends `clear()`
+Drives the screen. Sets the backlight from the `backlight` parameter (**off** by
+default) at startup and sends `clear()`
 + backlight **off** when the node stops (Ctrl+C or `ros2 lifecycle`/process
 kill), so the screen doesn't stay lit with stale text after a shutdown.
 
@@ -108,6 +109,7 @@ Parameters (`param/lcd.yaml`):
 | --------- | ------- | ----------- |
 | `i2c_bus` | `/dev/i2c-1` | I2C bus device exposing the PCF8574 |
 | `i2c_address` | `0x27` | PCF8574 slave address |
+| `backlight` | `false` | Backlight state at node startup |
 
 ### `robot_status_node`
 
