@@ -14,11 +14,8 @@ def generate_launch_description():
         default_value='/camera/image_raw',
         description='ROS topic image source for web_video_server'
     )
-    # ANO-003: the 'image_topic' launch argument is declared and exposed to the
-    # user but its value is never forwarded to web_video_server, so setting it
-    # has no effect. The dead binding is removed here; the argument itself is
-    # kept for now because removing it is a public interface change.
-    # See ivv/anomalies/ANO-003.md.
+    # Note: the 'image_topic' launch argument is declared but its value is not
+    # forwarded to web_video_server, so setting it has no effect.
 
     rosbridge_params = os.path.join(pkg_path, 'params', 'rosbridge.yaml')
 

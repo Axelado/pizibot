@@ -16,6 +16,13 @@
 | `pizibot_vision` | Computer vision and camera publisher | ✅ Jazzy |
 | `pizibot_remote_ui` | Smartphone PWA — joystick, camera, telemetry | ✅ Jazzy |
 
+## Related Repositories
+
+| Repository                                                                  | Description                                  |
+|-----------------------------------------------------------------------------|----------------------------------------------|
+| [pizibot_hw_interface](https://github.com/Axelado/pizibot_hw_interface.git) | Hardware interface plugin (ESP32 via serial) |
+| [pizibot_esp32_fw](https://github.com/Axelado/pizibot_esp32_fw.git)         | ESP32 firmware                               |
+
 ## Getting Started
 
 ```bash

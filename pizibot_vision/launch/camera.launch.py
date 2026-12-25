@@ -54,10 +54,8 @@ def generate_launch_description():
     Returns:
         LaunchDescription: Complete launch configuration
     """
-    # ANO-002: config/camera_params.yaml declares the same parameters as the
-    # launch arguments below but was never loaded, leaving two sources of truth
-    # for the same configuration. The dead path variable is removed here; see
-    # ivv/anomalies/ANO-002.md for the pending decision on the YAML file itself.
+    # Note: config/camera_params.yaml is not loaded; the launch arguments below
+    # are the effective configuration.
 
     # ==============================================================================
     # Launch Arguments - Configurable Parameters
