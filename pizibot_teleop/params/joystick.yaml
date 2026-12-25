@@ -14,14 +14,17 @@ teleop_node:
       x: 1  # Left-Y axis (vertical)
     scale_linear:
       x: 0.08  # Normal speed: 0.08 m/s
+    # Capped: 1.0 m/s would be 2.5x the reachable v_max (max_wheel_velocity *
+    # wheel_radius = 10.0 * 0.04 = 0.40 m/s), so the command would saturate in the
+    # firmware. Kept 12% below v_max to absorb payload and battery sag.
     scale_linear_turbo:
-      x: 1.0 # Turbo speed: 0.8 m/s
+      x: 0.35  # Turbo speed: 0.35 m/s
 
     # Angular velocity control via Left stick X-axis
     axis_angular:
       yaw: 0  # Left-X axis (horizontal)
     scale_angular:
-      yaw: 1.0  # Normal rotation: 0.75 rad/s
+      yaw: 1.0  # Normal rotation: 1.0 rad/s
     scale_angular_turbo:
       yaw: 2.0  # Turbo rotation: 2.0 rad/s
 

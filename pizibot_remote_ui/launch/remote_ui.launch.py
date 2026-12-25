@@ -3,7 +3,6 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, ExecuteProcess
-from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
 
@@ -15,7 +14,11 @@ def generate_launch_description():
         default_value='/camera/image_raw',
         description='ROS topic image source for web_video_server'
     )
-    image_topic = LaunchConfiguration('image_topic')
+    # ANO-003: the 'image_topic' launch argument is declared and exposed to the
+    # user but its value is never forwarded to web_video_server, so setting it
+    # has no effect. The dead binding is removed here; the argument itself is
+    # kept for now because removing it is a public interface change.
+    # See ivv/anomalies/ANO-003.md.
 
     rosbridge_params = os.path.join(pkg_path, 'params', 'rosbridge.yaml')
 

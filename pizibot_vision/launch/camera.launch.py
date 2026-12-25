@@ -38,8 +38,6 @@ Author: Axel NIATO
 License: Apache-2.0
 """
 
-import os
-from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
 from launch.substitutions import LaunchConfiguration
@@ -56,12 +54,11 @@ def generate_launch_description():
     Returns:
         LaunchDescription: Complete launch configuration
     """
-    # Get the package share directory for accessing config files
-    pkg_share = get_package_share_directory('pizibot_vision')
-    
-    # Path to default parameter configuration file
-    default_config = os.path.join(pkg_share, 'config', 'camera_params.yaml')
-    
+    # ANO-002: config/camera_params.yaml declares the same parameters as the
+    # launch arguments below but was never loaded, leaving two sources of truth
+    # for the same configuration. The dead path variable is removed here; see
+    # ivv/anomalies/ANO-002.md for the pending decision on the YAML file itself.
+
     # ==============================================================================
     # Launch Arguments - Configurable Parameters
     # ==============================================================================
