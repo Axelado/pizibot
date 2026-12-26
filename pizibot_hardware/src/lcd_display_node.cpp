@@ -53,7 +53,7 @@ public:
   {
     declare_parameter<std::string>("i2c_bus", "/dev/i2c-1");
     declare_parameter<int>("i2c_address", 0x27);
-    declare_parameter<bool>("backlight", false);  // initial backlight state
+    declare_parameter<bool>("backlight", true);  // initial backlight state
 
     const auto bus = get_parameter("i2c_bus").as_string();
     const auto address = static_cast<int>(get_parameter("i2c_address").as_int());
