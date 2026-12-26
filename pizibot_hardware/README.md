@@ -223,12 +223,13 @@ pizibot_hardware/
 
 ### Camera parameters (`param/camera.yaml`)
 
-`camera_ros` node parameters (libcamera). Defaults:
+`camera_ros` node parameters (libcamera). The top-level key of the file must match
+the node name (`camera`). Defaults:
 
 | Parameter | Value |
 | --------- | ----- |
 | `camera` | 0 (camera index) |
-| `format` | `MJPEG` |
+| `format` | `BGR888` |
 | `role` | `viewfinder` |
 | `width` × `height` | 320 × 240 |
 | `frame_id` | `camera_link_optical` |

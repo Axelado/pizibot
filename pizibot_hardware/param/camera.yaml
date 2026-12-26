@@ -1,7 +1,7 @@
-camera_node:
+camera:  # doit correspondre au nom du noeud dans camera.launch.py
   ros__parameters:
     camera: 0              # camera index (int) or ID string
-    format: "MJPEG"       # pixel format: BGR888, MJPEG, YUV420, ... (empty = auto)
+    format: "BGR888"      # pixel format: BGR888, YUYV, XRGB8888, ... (empty = auto)
     role: "viewfinder"     # stream role: raw, still, video, viewfinder
     width: 320             # image width in pixels (0 = auto)
     height: 240            # image height in pixels (0 = auto)
