@@ -6,7 +6,7 @@ ROS 2 Jazzy launch and configuration package for the real Pizibot robot.
 
 This package orchestrates all hardware components of the real robot:
 
-- **RPLidar A1** — laser scanner (`rplidar_ros`)
+- **RPLidar A1** — laser scanner on the Pi UART (`rplidar_ros`), motor driven from GPIO18
 - **ros2_control** — controller manager with `diff_drive_controller` and `joint_state_broadcaster`
 - **twist_mux** — velocity command multiplexer (navigation, joystick, keyboard, web UI, visual tracking)
 - **camera** — Raspberry Pi camera via `camera_ros` (libcamera) → `/camera/image_raw`
@@ -194,7 +194,7 @@ pizibot_hardware/
 │   ├── launch_real_robot.launch.py   # Main real robot launch
 │   ├── lcd.launch.py                 # lcd_display_node + robot_status_node
 │   ├── camera.launch.py              # Raspberry Pi camera (camera_ros)
-│   └── rplidar.launch.py             # RPLidar A1 launch
+│   └── rplidar.launch.py             # RPLidar A1: motor node + driver
 ├── param/
 │   ├── robot_controllers.yaml        # diff_drive_controller + joint_state_broadcaster
 │   ├── twist_mux.yaml                # Velocity multiplexer sources and priorities
@@ -202,6 +202,7 @@ pizibot_hardware/
 │   ├── robot_status.yaml             # Status aggregator topics/thresholds
 │   └── camera.yaml                   # camera_ros node parameters
 ├── scripts/
+│   ├── lidar_motor_node.py           # RPLidar motor control (MOTOCTL on GPIO18)
 │   ├── esp32cam_stream_getter.py     # Legacy ESP32-CAM HTTP stream → ROS Image
 │   └── lcd-backlight-off.service     # systemd unit: LCD backlight off at boot
 └── rviz/
@@ -247,7 +248,7 @@ All sources publish `TwistStamped` (`use_stamped: true`).
 
 Output remapped to `diff_drive_controller/cmd_vel`.
 
-### Serial port
+### Serial ports
 
 The ESP32 serial port is configured in `pizibot_description/urdf/control.xacro`:
 
@@ -255,17 +256,51 @@ The ESP32 serial port is configured in `pizibot_description/urdf/control.xacro`:
 <param name="serial_port">/dev/ttyESP32</param>
 ```
 
-Create a udev rule to get a stable device name (one per device, e.g. ESP32 and Lidar):
+Create a udev rule to get a stable device name for the ESP32:
 
 ```udev
-SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", \
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="7523", \
 SYMLINK+="ttyESP32", MODE="0666"
 ```
 
-The RPLidar uses `/dev/ttyLidar` (see `launch/rplidar.launch.py`). Adapt `idVendor`/`idProduct` using `lsusb`, then reload rules:
+Adapt `idVendor`/`idProduct` using `lsusb`, then reload rules:
 
 ```bash
 sudo udevadm control --reload-rules && sudo udevadm trigger
+```
+
+### RPLidar A1 (UART wiring)
+
+The lidar is wired straight to the Pi 5 header, without its USB adapter:
+
+| Lidar wire | Pi header |
+| ---------- | --------- |
+| TX (yellow) | pin 10 (GPIO15, RXD) |
+| RX (green) | pin 8 (GPIO14, TXD) |
+| V5.0 (orange) | pin 2 |
+| GND (white) | pin 9 |
+| MOTOCTL (blue) | pin 12 (GPIO18) |
+| VMOTO (red) / motor GND (black) | separate 6 V regulator, ground shared on pin 14 |
+
+One-time setup on Ubuntu 24.04, to free UART0 (`/dev/ttyAMA0`) from the serial console:
+
+1. Add `dtparam=uart0=on` to `/boot/firmware/config.txt`.
+2. Remove `console=serial0,115200` from `/boot/firmware/cmdline.txt`.
+3. Run the commands below, then reboot.
+
+```bash
+sudo systemctl mask --now serial-getty@ttyAMA0.service
+sudo usermod -aG dialout,gpio $USER
+sudo apt install python3-lgpio
+```
+
+`rplidar.launch.py` starts `lidar_motor_node.py`, then the driver 3 s later.
+The port can be changed with the `lidar_port` argument. The motor runs while
+the node is alive:
+
+```bash
+ros2 service call /lidar_motor/set_motor std_srvs/srv/SetBool "{data: false}"
+ros2 param set /lidar_motor duty 70.0   # 0-100 %, software PWM at 1 kHz
 ```
 
 ## ROS Topics
@@ -291,6 +326,7 @@ sudo udevadm control --reload-rules && sudo udevadm trigger
 - `pizibot_remote_ui` — web remote interface (optional)
 - `controller_manager`, `diff_drive_controller`, `joint_state_broadcaster` — ros2_control
 - `rplidar_ros` — RPLidar driver
+- `python3-lgpio` — GPIO access for the lidar motor
 - `twist_mux` — velocity multiplexer
 - `camera_ros` — libcamera-based camera driver
 

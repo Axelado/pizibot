@@ -24,6 +24,7 @@ ament_python_install_package(${PROJECT_NAME})
 
 install(PROGRAMS
         scripts/esp32cam_stream_getter.py
+        scripts/lidar_motor_node.py
         DESTINATION lib/${PROJECT_NAME})
 
 add_executable(lcd_display_node
