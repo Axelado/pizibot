@@ -4,5 +4,6 @@ robot_status_node:
     odom_topic: "/diff_drive_controller/odom"
     nav_status_topic: "/navigate_to_pose/_action/status"
     update_rate: 1.0  # Hz, how often to republish the combined status on /lcd/text
+    network_interface: ""  # interface whose IP is shown (empty = auto, e.g. "wlan0")
     linear_velocity_threshold: 0.002   # m/s, above this line 0 shows speed instead of battery
     angular_velocity_threshold: 0.005  # rad/s, above this line 0 shows speed instead of battery

@@ -4,13 +4,18 @@
 #include <nav_msgs/msg/odometry.hpp>
 #include <action_msgs/msg/goal_status_array.hpp>
 
+#include <arpa/inet.h>
+#include <ifaddrs.h>
+#include <net/if.h>
+#include <netinet/in.h>
+
 #include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <memory>
 #include <string>
 
-// Aggregates robot status (battery, speed, navigation) from several
+// Aggregates robot status (battery, speed, navigation, IP) from several
 // topics and republishes a 2-line summary on a fixed timer. Currently
 // only feeds the LCD (/lcd/text), but is meant to be the single place
 // that derives "what's the robot doing" text, reused later by other
@@ -31,6 +36,7 @@ public:
     declare_parameter<std::string>("odom_topic", "/odom");
     declare_parameter<std::string>("nav_status_topic", "/navigate_to_pose/_action/status");
     declare_parameter<double>("update_rate", 1.0);
+    declare_parameter<std::string>("network_interface", "");
     declare_parameter<double>("linear_velocity_threshold", 0.02);
     declare_parameter<double>("angular_velocity_threshold", 0.05);
 
@@ -40,6 +46,7 @@ public:
     const double update_rate = get_parameter("update_rate").as_double();
     linear_velocity_threshold_ = get_parameter("linear_velocity_threshold").as_double();
     angular_velocity_threshold_ = get_parameter("angular_velocity_threshold").as_double();
+    network_interface_ = get_parameter("network_interface").as_string();
 
     text_pub_ = create_publisher<std_msgs::msg::String>("lcd/text", 10);
 
@@ -133,10 +140,63 @@ private:
     }
   }
 
+  // IPv4 address of network_interface_, or of the first active non-loopback
+  // interface (Wi-Fi/Ethernet preferred) when that parameter is empty. Read on
+  // every call, so a DHCP change or a late Wi-Fi connection shows up.
+  std::string ipAddress() const
+  {
+    ifaddrs * list = nullptr;
+    if (getifaddrs(&list) != 0) {
+      return "";
+    }
+    std::string best;
+    for (const ifaddrs * it = list; it != nullptr; it = it->ifa_next) {
+      if (!it->ifa_addr || it->ifa_addr->sa_family != AF_INET ||
+        !(it->ifa_flags & IFF_RUNNING) || (it->ifa_flags & IFF_LOOPBACK))
+      {
+        continue;
+      }
+      const std::string name = it->ifa_name;
+      if (!network_interface_.empty() && name != network_interface_) {
+        continue;
+      }
+      char buf[INET_ADDRSTRLEN];
+      const auto * addr = reinterpret_cast<const sockaddr_in *>(it->ifa_addr);
+      if (!inet_ntop(AF_INET, &addr->sin_addr, buf, sizeof(buf))) {
+        continue;
+      }
+      const bool physical = name.rfind("wl", 0) == 0 || name.rfind("e", 0) == 0;
+      if (best.empty() || physical) {
+        best = buf;
+      }
+      if (physical) {
+        break;
+      }
+    }
+    freeifaddrs(list);
+    return best;
+  }
+
+  // Line 1: the IP while there is no goal, the navigation status while a goal
+  // is active, and both in turn (3 s each) once a goal has finished.
+  std::string secondLine()
+  {
+    const bool active = has_nav_status_ &&
+      (nav_status_code_ == action_msgs::msg::GoalStatus::STATUS_ACCEPTED ||
+      nav_status_code_ == action_msgs::msg::GoalStatus::STATUS_EXECUTING ||
+      nav_status_code_ == action_msgs::msg::GoalStatus::STATUS_CANCELING);
+    const bool show_nav_turn = (ticks_++ / 3) % 2 == 0;
+    if (active || (has_nav_status_ && show_nav_turn)) {
+      return navLine();
+    }
+    const auto ip = ipAddress();
+    return ip.empty() ? "IP --" : ip;  // an IPv4 address fits in 16 chars
+  }
+
   void publishStatus()
   {
     std_msgs::msg::String msg;
-    msg.data = firstLine() + "\n" + navLine();
+    msg.data = firstLine() + "\n" + secondLine();
     text_pub_->publish(msg);
   }
 
@@ -158,6 +218,9 @@ private:
 
   bool has_nav_status_ = false;
   int8_t nav_status_code_ = 0;
+
+  std::string network_interface_;
+  unsigned int ticks_ = 0;  // one per publish, paces the line 1 alternation
 };
 
 int main(int argc, char * argv[])

@@ -12,7 +12,7 @@ This package orchestrates all hardware components of the real robot:
 - **camera** — Raspberry Pi camera via `camera_ros` (libcamera) → `/camera/image_raw`
 - **pizibot_hw_interface** — hardware interface plugin (serial communication with the ESP32 for motors, IMU and battery)
 - **pizibot_remote_ui** — optional web remote interface (rosbridge + web_video_server + HTTP server)
-- **16x2 I2C LCD** — status display (battery, speed, navigation state)
+- **16x2 I2C LCD** — status display (battery, speed, navigation state, IP address)
 
 ## Status
 
@@ -150,8 +150,10 @@ summary on `lcd/text` (format `"line1\nline2"`) on a timer:
   robot is moving (`|linear| > linear_velocity_threshold` or
   `|angular| > angular_velocity_threshold`), and falls back to the battery
   status (`"Batt <pct>% <voltage>V"`) while stationary.
-- **Line 1** shows the Nav2 navigation status (`Idle` / `Accepted` /
-  `Moving` / `Canceling` / `Reached` / `Canceled` / `Failed`).
+- **Line 1** shows the IP address while no goal has been received, the Nav2
+  status (`Accepted` / `Moving` / `Canceling`) while a goal is active, then
+  alternates every 3 updates between the result (`Reached` / `Canceled` /
+  `Failed`) and the IP. `IP --` means no network.
 
 Navigation status is read from the action server's own status topic
 (`<action>/_action/status`, `action_msgs/msg/GoalStatusArray`) instead of
@@ -167,6 +169,7 @@ Parameters (`param/robot_status.yaml`):
 | `odom_topic` | `/diff_drive_controller/odom` | `nav_msgs/Odometry` source |
 | `nav_status_topic` | `/navigate_to_pose/_action/status` | Nav2 action status source |
 | `update_rate` | `1.0` (Hz) | How often to republish on `lcd/text` |
+| `network_interface` | `""` | Interface whose IP is shown (empty = first active, Wi-Fi/Ethernet preferred) |
 | `linear_velocity_threshold` | `0.002` (m/s) | Above this, line 0 shows speed instead of battery |
 | `angular_velocity_threshold` | `0.005` (rad/s) | Above this, line 0 shows speed instead of battery |
 
@@ -189,7 +192,7 @@ pizibot_hardware/
 ├── src/
 │   ├── lcd_i2c.cpp                   # PCF8574/HD44780 low-level driver (impl)
 │   ├── lcd_display_node.cpp          # LCD driver node (lcd/text, lcd/clear, lcd/backlight)
-│   └── robot_status_node.cpp         # Battery/speed/nav aggregator → lcd/text
+│   └── robot_status_node.cpp         # Battery/speed/nav/IP aggregator → lcd/text
 ├── launch/
 │   ├── launch_real_robot.launch.py   # Main real robot launch
 │   ├── lcd.launch.py                 # lcd_display_node + robot_status_node

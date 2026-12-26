@@ -109,7 +109,7 @@ ros2 launch pizibot_gz dataset_save.launch.py
 
 - **Motor Control**: Differential drive via `ros2_control` + ESP32 hardware interface
 - **Sensor Integration**: RPLidar A1, ESP32-CAM, IMU, battery monitoring
-- **Status Display**: 16x2 I2C LCD showing battery, speed and navigation status
+- **Status Display**: 16x2 I2C LCD showing battery, speed, navigation status and IP address
 - **SLAM**: Online mapping with SLAM Toolbox
 - **Navigation**: Autonomous movement and path planning with Nav2
 - **Computer Vision**: Camera image capture, publishing, and semantic segmentation in simulation
