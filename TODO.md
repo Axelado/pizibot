@@ -3,18 +3,6 @@
 Notes issues de la session du 2026-12-13 (reprise du projet après une longue pause,
 tests du LCD, du web UI et de la navigation réelle).
 
-## 🔴 Bloquant
-
-- **Le LIDAR ne publie plus `/scan`.** `rplidar_composition` tourne mais ne détient
-  jamais `/dev/ttyUSB0` (vérifié via `fuser`), n'a aucun service `start_motor`/
-  `stop_motor`, et n'avertit aucun topic `/scan`. Conséquence : AMCL reçoit bien la
-  pose initiale mais ne localise jamais (aucun scan à traiter), donc Nav2 ne peut
-  pas activer son costmap global (`transform from base_footprint to map` jamais
-  disponible). Cause encore inconnue — regarder la sortie de `rplidar_composition`
-  au démarrage dans le terminal du `launch_real_robot.launch.py` (recherche :
-  `RPLIDAR`, `S/N`, `Error`, `Cannot bind`, `health_status`). Piste : câble/alim du
-  lidar débranché après 6 mois sans l'utiliser, plutôt qu'un bug logiciel.
-
 ## 🟠 Dette technique / fragilité
 
 - **venv sans PyYAML** : le `.venv` à la racine du workspace est isolé
@@ -53,13 +41,15 @@ tests du LCD, du web UI et de la navigation réelle).
   proprement). Rencontré plusieurs fois avec jusqu'à 4 `joy_node` dupliqués en
   parallèle. Pas un bug de code à proprement parler, mais un piège opérationnel à
   garder en tête : vérifier `ps aux | grep ros` après un launch qui a planté.
-- **`auto_standby: True` dans `rplidar.launch.py` est un no-op** : le binaire
-  `ros-jazzy-rplidar-ros` 2.1.0 installé ne référence pas du tout ce paramètre
-  (vérifié avec `strings` sur l'exécutable). Retiré du commit pour l'instant.
-  L'idée de base (couper le moteur du lidar en l'absence d'abonné, pour économiser
-  l'énergie) reste valable, mais nécessiterait soit une version plus récente de
-  `rplidar_ros`, soit une implémentation maison (service `start_motor`/`stop_motor`
-  piloté par le nombre d'abonnés à `/scan`).
+- **Moteur du lidar toujours en marche** : `lidar_motor_node` le fait tourner tant
+  qu'il vit. Pour économiser l'énergie, il pourrait le couper quand `/scan` n'a
+  aucun abonné (le service `~/set_motor` permet déjà de le faire à la main). Le
+  paramètre `auto_standby` n'existe pas dans `ros-jazzy-rplidar-ros` 2.1.0.
+- **Orientation du `/scan` à confirmer** : poser un objet devant puis à gauche du
+  robot et comparer avec `laser_frame` (tourné de 90° dans `lidar.xacro`), avant
+  de se fier à la carte SLAM.
+- **Caméra** : image sombre et teintée de violet au test en intérieur (à revoir en
+  plein jour), et pas de calibration (`camera_info_url` vide).
 
 ## 🟢 Idées de fonctionnalités
 
@@ -77,7 +67,7 @@ tests du LCD, du web UI et de la navigation réelle).
   flux vidéo affiché dans l'UI web pendant cette session.
 - **Test LCD pendant une vraie navigation** : on n'a pas encore pu vérifier que le
   LCD affiche bien `Accepted` → `Moving` → `Reached`/`Failed` pendant un vrai trajet
-  Nav2 — bloqué par le souci LIDAR ci-dessus. À refaire une fois le lidar réparé.
+  Nav2 — à faire maintenant que le lidar fonctionne.
 
 ## ✅ Déjà corrigé et commité cette session
 
@@ -86,3 +76,11 @@ tests du LCD, du web UI et de la navigation réelle).
 - Portée laser SLAM réduite à 8 m (cohérente avec le RPLidar A1).
 - Nouvel afficheur LCD I2C (`lcd_display_node` + `robot_status_node`).
 - Lancement caméra optionnel (`enable_camera`).
+
+## ✅ Corrigé le 2026-12-26
+
+- `/scan` publie de nouveau (environ 10 Hz) : l'adaptateur USB du lidar est HS, le
+  RPLidar est désormais câblé sur l'UART de la Pi (voir
+  `pizibot_hardware/README.md`).
+- Paramètres caméra désormais appliqués (`camera.yaml`).
+- Adresse IP affichée sur le LCD.
